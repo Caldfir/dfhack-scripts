@@ -1,19 +1,25 @@
 
 dry_run = true
 
+function natural(x)
+  return math.max(math.floor(x), 1)
+end
+
+for _, arg in ipairs({...}) do
+    if arg == '-f' or arg == '--fix' then
+        dry_run = false
+    else
+        qerror('unrecognized argument: ' .. arg)
+    end
+end
+
+local found = 0
 for _,u in pairs(df.global.world.units.active) do
     local uinfo = u.body.size_info
-    if dfhack.units.isActive(u) then --and uinfo.size_cur < 0 then
+    if dfhack.units.isActive(u) and uinfo.size_cur < 1 then
+        found = found + 1
         local uraw = df.creature_raw.find(u.race)
         local uage = dfhack.units.getAge(u) * 336 -- age in days
-        print(('%s unit %d: %s (%s) age: %f size: %d'):format(
-            dry_run and 'Found' or 'Fixing',
-            u.id,
-            dfhack.df2console(dfhack.units.getReadableName(u)),
-            uraw.name[0],
-            uage,
-            uinfo.size_cur
-        ))
         local si,sf = 1,1
         local ti,tf = 1,0
         local craw = uraw.caste[u.caste]
@@ -30,10 +36,27 @@ for _,u in pairs(df.global.world.units.active) do
           local x = (uage - ti) / (tf - ti)
           usize = si + ((sf-si)*x)
         end
-        print(('day %f size %f'):format(uage, usize))
+        local csize = usize * u.appearance.size_modifier / 100
+        print(('%s unit %d: %s (%s) age: %.2f size: %d -> %.2f (%.2f)'):format(
+            dry_run and 'found' or 'fixing',
+            u.id,
+            dfhack.df2console(dfhack.units.getReadableName(u)),
+            uraw.name[0],
+            uage / 336,
+            uinfo.size_cur,
+            csize,
+            usize
+        ))
+        if not dry_run then
+          uinfo.size_base = natural(usize)
+          uinfo.length_base = natural(usize ^ (1/3))
+          uinfo.area_base = natural(usize ^ (2/3))
+          uinfo.size_cur = natural(csize)
+          uinfo.length_cur = natural(csize ^ (1/3))
+          uinfo.area_cur = natural(csize ^ (2/3))
+        end
     end
 end
 
--- dfhack.units.isAlive(unit)
--- dfhack.units.getPhysicalAttrValue(unit, attr_type)
--- dfhack.units.getCasteRaw(unit)
+print(('%s %d invalid unit sizes'):format(
+    dry_run and 'found' or 'fixed', found))
