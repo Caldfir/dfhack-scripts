@@ -36,15 +36,19 @@ for _,u in pairs(df.global.world.units.active) do
           local x = (uage - ti) / (tf - ti)
           usize = si + ((sf-si)*x)
         end
-        local csize = usize * u.appearance.size_modifier / 100
-        print(('%s unit %d: %s (%s) age: %.2f size: %d -> %.2f (%.2f)'):format(
+        usize = usize * u.appearance.size_modifier / 100
+        local csize = usize -- TODO
+        -- https://discord.com/channels/329272032778780672/1049402643342168114/1443405514447786217
+        -- Putnam — 26/11/2025, 16:58
+        -- size_base includes appearance modifiers
+        -- size_cur is size_base plus modifiers for fat and muscle
+        print(('%s unit %d: %s (%s) age: %.2f size: %d -> %.2f'):format(
             dry_run and 'found' or 'fixing',
             u.id,
             dfhack.df2console(dfhack.units.getReadableName(u)),
             uraw.name[0],
             uage / 336,
-            uinfo.size_cur,
-            csize,
+            uinfo.size_base,
             usize
         ))
         if not dry_run then
